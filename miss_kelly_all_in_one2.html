@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Miss Kelly • Play & Learn</title>
+<meta name="theme-color" content="#0b0b0f">
+<style>
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:#0b0b0f;color:#fff;font-family:Arial,Helvetica,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:20px}
+  .logo{font-weight:900;font-size:28px;background:linear-gradient(90deg,#ff61c7,#58b0ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 12px rgba(255,255,255,.25)}
+  .card{background:#12121a;border:1px solid #2a2a3a;border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-top:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+  .btn{display:inline-block;text-decoration:none;padding:10px 14px;background:linear-gradient(90deg,#ff61c7,#58b0ff);color:#0b0b0f;font-weight:800;border-radius:12px;border:none;cursor:pointer}
+  a{color:#9ad1ff}
+  .hidden{display:none}
+  /* Memory */
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+  .tile{position:relative;padding-top:100%;background:#1a1a26;border:1px solid #2a2a3a;border-radius:14px;cursor:pointer;transition:transform .15s ease}
+  .tile:hover{transform:translateY(-2px)}
+  .tile-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px}
+  .tile.cover{background:linear-gradient(135deg,#ff61c7,#58b0ff)}
+  .tile.matched{background:#14251a;border-color:#2d6742}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .pill{background:#14141d;border:1px solid #2a2a3a;padding:8px 12px;border-radius:999px}
+  /* Phonics Pop */
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .bubble{border:2px solid #2a2a3a;background:#1a1a26;border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer}
+  /* Banana Count */
+  .banana-area{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;min-height:60px}
+  .banana{font-size:28px;cursor:grab}
+  .basket{border:2px dashed #2a2a3a;border-radius:12px;min-height:80px;padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Miss Kelly</div>
+
+  <!-- HOME -->
+  <section id="home" class="card">
+    <h1>Play • Learn • Sparkle ✨</h1>
+    <p>Choose a mini‑game and learn English through play.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>🧠 Memory Match</h3>
+        <p>Match picture & word (cat, dog, sun, apple).</p>
+        <button class="btn" onclick="showScreen('memory')">Play</button>
+      </div>
+      <div class="card">
+        <h3>🔤 Phonics Pop</h3>
+        <p>Tap the word with the right starting sound.</p>
+        <button class="btn" onclick="showScreen('phonics')">Play</button>
+      </div>
+      <div class="card">
+        <h3>🍌 Banana Count</h3>
+        <p>Drag bananas to match the number.</p>
+        <button class="btn" onclick="showScreen('banana')">Play</button>
+      </div>
+    </div>
+    <p style="opacity:.75;margin-top:10px">© Miss Kelly • Learn English Through Play</p>
+  </section>
+
+  <!-- MEMORY -->
+  <section id="memory" class="card hidden">
+    <h2>🧠 Memory Match</h2>
+    <p>Say the words aloud together: <b>cat</b>, <b>dog</b>, <b>sun</b>, <b>apple</b>.</p>
+    <div class="stats">
+      <div class="pill">Moves: <span id="moves">0</span></div>
+      <div class="pill">Matches: <span id="matches">0</span>/4</div>
+      <button class="btn" id="restart">Restart</button>
+      <button class="btn" onclick="showScreen('home')">Home</button>
+    </div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <!-- PHONICS POP -->
+  <section id="phonics" class="card hidden">
+    <h2>🔤 Phonics Pop</h2>
+    <p>Tap the word that starts with the letter: <b id="targetLetter">C</b></p>
+    <div id="phonicsRow" class="row"></div>
+    <div class="stats" style="margin-top:12px">
+      <div class="pill">Score: <span id="ppScore">0</span></div>
+      <button class="btn" onclick="nextPhonicsRound()">Next</button>
+      <button class="btn" onclick="showScreen('home')">Home</button>
+    </div>
+  </section>
+
+  <!-- BANANA COUNT -->
+  <section id="banana" class="card hidden">
+    <h2>🍌 Banana Count</h2>
+    <p>Drag bananas into the basket to match the number: <b id="targetNum">3</b></p>
+    <div id="bananaTray" class="banana-area"></div>
+    <div style="margin:10px 0"><div id="basket" class="basket">Basket</div></div>
+    <div class="stats">
+      <div class="pill">Correct: <span id="bcScore">0</span></div>
+      <button class="btn" onclick="nextBananaRound()">Next</button>
+      <button class="btn" onclick="showScreen('home')">Home</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Screen routing
+  function showScreen(id){
+    for(const s of document.querySelectorAll('section')) s.classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+    if(id==='memory') buildMemory();
+    if(id==='phonics') nextPhonicsRound(true);
+    if(id==='banana') nextBananaRound(true);
+  }
+
+  // ===== Memory Match =====
+  const words=[{type:'word',value:'cat'},{type:'pic',value:'🐱'},
+               {type:'word',value:'dog'},{type:'pic',value:'🐶'},
+               {type:'word',value:'sun'},{type:'pic',value:'☀️'},
+               {type:'word',value:'apple'},{type:'pic',value:'🍎'}];
+  let tiles=[],first=null,second=null,lock=false,moves=0,matches=0;
+
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+  function buildMemory(){
+    const board=document.getElementById('board'); board.innerHTML='';
+    tiles=shuffle([...words,...words]).map((x,i)=>({...x,id:i,revealed:false,done:false}));
+    tiles.forEach(t=>{
+      const el=document.createElement('div'); el.className='tile cover'; el.dataset.id=t.id;
+      const inner=document.createElement('div'); inner.className='tile-inner'; inner.textContent='✨';
+      el.appendChild(inner); el.addEventListener('click', flipMemory); board.appendChild(el);
+    });
+    moves=0; matches=0; document.getElementById('moves').textContent=moves; document.getElementById('matches').textContent=matches;
+    document.getElementById('restart').onclick=buildMemory;
+  }
+  function flipMemory(e){
+    if(lock) return;
+    const id=+e.currentTarget.dataset.id, t=tiles[id];
+    if(t.done||t.revealed) return;
+    reveal(id);
+    if(first===null){ first=id; return; }
+    if(first===id) return;
+    second=id; lock=true; moves++; document.getElementById('moves').textContent=moves;
+    const a=tiles[first], b=tiles[second];
+    const ok=(a.type!==b.type)&&(a.value===b.value);
+    if(ok){ tiles[first].done=tiles[second].done=true; mark(first); mark(second); matches++; document.getElementById('matches').textContent=matches; reset(); if(matches===4) setTimeout(()=>alert('Great job! 🎉'), 250); }
+    else { setTimeout(()=>{ hide(first); hide(second); reset(); }, 700); }
+  }
+  function reveal(id){ tiles[id].revealed=true; const el=sel(id); el.classList.remove('cover'); el.querySelector('.tile-inner').textContent=(tiles[id].type==='pic')?tiles[id].value:tiles[id].value.toUpperCase(); }
+  function hide(id){ tiles[id].revealed=false; const el=sel(id); el.classList.add('cover'); el.querySelector('.tile-inner').textContent='✨'; }
+  function mark(id){ const el=sel(id); el.classList.add('matched'); }
+  function reset(){ first=null; second=null; lock=false; }
+  function sel(id){ return document.querySelector(`[data-id="${id}"]`); }
+
+  // ===== Phonics Pop =====
+  const bank=[
+    {letter:'C', options:['cat','sun','apple','dog'], answer:'cat'},
+    {letter:'D', options:['apple','dog','sun','cat'], answer:'dog'},
+    {letter:'S', options:['sun','apple','dog','cat'], answer:'sun'},
+    {letter:'A', options:['sun','dog','apple','cat'], answer:'apple'}
+  ];
+  let ppIndex=0, ppScore=0;
+  function nextPhonicsRound(reset=false){
+    if(reset){ ppIndex=0; ppScore=0; document.getElementById('ppScore').textContent=ppScore; }
+    const item=bank[ppIndex % bank.length];
+    document.getElementById('targetLetter').textContent=item.letter;
+    const row=document.getElementById('phonicsRow'); row.innerHTML='';
+    item.options.forEach(w=>{
+      const b=document.createElement('button'); b.className='bubble'; b.textContent=w.toUpperCase();
+      b.onclick=()=>{
+        if(w===item.answer){ ppScore++; document.getElementById('ppScore').textContent=ppScore; alert('Correct! ✨'); }
+        else { alert('Try again 🦋'); }
+      };
+      row.appendChild(b);
+    });
+    ppIndex++;
+  }
+
+  // ===== Banana Count =====
+  let bcScore=0, target=3;
+  function nextBananaRound(reset=false){
+    if(reset){ bcScore=0; document.getElementById('bcScore').textContent=bcScore; }
+    target = Math.floor(Math.random()*5)+1; // 1..5
+    document.getElementById('targetNum').textContent=target;
+    const tray=document.getElementById('bananaTray'); tray.innerHTML='';
+    for(let i=0;i<6;i++){ // always 6 bananas to choose
+      const el=document.createElement('div'); el.className='banana'; el.textContent='🍌'; el.draggable=true;
+      el.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain','banana'); });
+      tray.appendChild(el);
+    }
+    const basket=document.getElementById('basket'); basket.innerHTML='Basket'; basket.ondragover=(e)=>{e.preventDefault()}; let count=0;
+    basket.ondrop=(e)=>{ e.preventDefault(); const mark=document.createElement('span'); mark.textContent='🍌'; basket.appendChild(mark); count++;
+      if(count===target){ bcScore++; document.getElementById('bcScore').textContent=bcScore; alert('Perfect number! 🎉'); }
+      if(count>target){ alert('Oops, too many!'); }
+    };
+  }
+
+  // start at home
+  showScreen('home');
+</script>
+</body>
+</html>
